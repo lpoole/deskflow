@@ -62,12 +62,16 @@ jobs:
       - name: Get version
         uses: ./.github/actions/get-version
 
-      - name: Configure
+      - name: Short SHA
         shell: bash
+        run: echo "SHORT_SHA=${GITHUB_SHA::8}" >> "$GITHUB_ENV"
+
+      # No explicit shell: pwsh on Windows (keeps vcpkg's backslash paths intact), bash elsewhere.
+      - name: Configure
         run: >
           ${{ env.CMAKE_CONFIGURE }} ${{ matrix.target.config-args }}
           ${{ steps.get-deps.outputs.vcpkg-cmake-config }}
-          -DPACKAGE_VERSION_LABEL="${{ env.DESKFLOW_PACKAGE_VERSION }}-${GITHUB_SHA::8}"
+          -DPACKAGE_VERSION_LABEL="${{ env.DESKFLOW_PACKAGE_VERSION }}-${{ env.SHORT_SHA }}"
 
       - name: Build and package
         shell: bash
