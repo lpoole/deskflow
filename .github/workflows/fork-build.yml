@@ -1,0 +1,94 @@
+# Fork-only build: macOS (Apple Silicon) and Windows x64 packages for testing
+# lpoole/deskflow builds on the other machines. Kept separate from the upstream
+# continuous-integration.yml so merges from upstream never conflict.
+
+name: Fork Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev, "feature/**"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PACKAGE_PREFIX: "deskflow"
+  CMAKE_CONFIGURE: "cmake -Bbuild -DCMAKE_BUILD_TYPE=Release -DSKIP_BUILD_TESTS=ON"
+
+jobs:
+  build:
+    if: github.repository != 'deskflow/deskflow'
+    name: ${{ matrix.target.name }}
+    runs-on: ${{ matrix.target.runs-on }}
+    timeout-minutes: ${{ matrix.target.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - name: "macos-arm64"
+            runs-on: macos-15
+            timeout: 30
+            qt-version: 6.12
+            config-args: '-DCMAKE_OSX_ARCHITECTURES="arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET=14'
+
+          - name: "windows-x64"
+            runs-on: windows-2022
+            timeout: 45
+            qt-version: 6.12
+            config-args: "-G Ninja"
+            vcpkg-triplet: x64-windows-release
+            arch: "amd64"
+
+    steps:
+      - name: Checkout (with tags, for git describe)
+        uses: sithlord48/fancy-checkout@v2
+
+      - name: Setup VC++ environment
+        if: ${{ runner.os == 'Windows' }}
+        uses: TheMrMilchmann/setup-msvc-dev@v4
+        with:
+          arch: ${{ matrix.target.arch }}
+          spectre: true
+
+      - name: Install dependencies
+        id: get-deps
+        uses: ./.github/actions/install-dependencies
+        with:
+          qt-version: ${{ matrix.target.qt-version }}
+          vcpkg-triplet: ${{ matrix.target.vcpkg-triplet }}
+
+      - name: Get version
+        uses: ./.github/actions/get-version
+
+      - name: Configure
+        shell: bash
+        run: >
+          ${{ env.CMAKE_CONFIGURE }} ${{ matrix.target.config-args }}
+          ${{ steps.get-deps.outputs.vcpkg-cmake-config }}
+          -DPACKAGE_VERSION_LABEL="${{ env.DESKFLOW_PACKAGE_VERSION }}-${GITHUB_SHA::8}"
+
+      - name: Build and package
+        shell: bash
+        run: |
+          cmake --build build --config Release -j8
+          # macOS DMG creation is occasionally flaky on hosted runners; retry like upstream CI does.
+          for i in 1 2 3 4 5; do
+            cmake --build build --config Release -j8 --target package && exit 0
+            echo "Package attempt $i failed"; sleep 2
+          done
+          exit 1
+
+      - name: Tests
+        uses: ./.github/actions/run-tests
+        timeout-minutes: 5
+        with:
+          job: ${{ matrix.target.name }}
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.PACKAGE_PREFIX }}-${{ matrix.target.name }}-${{ github.ref_name }}
+          path: ${{ github.workspace }}/build/deskflow[-_]*.*
+          retention-days: 14
