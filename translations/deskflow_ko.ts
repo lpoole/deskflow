@@ -1100,6 +1100,14 @@ Enabling this setting will disable the server config GUI.</source>
         <source>Enable lock to computer at startup</source>
         <translation>시작 시 컴퓨터 잠금 사용</translation>
     </message>
+    <message>
+        <source>Forward trackpad gestures (swipes between spaces and pages, Mission Control, pinch, rotate, smooth scrolling) to macOS clients</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enable trackpad &amp;gestures for macOS</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>SettingsDialog</name>
