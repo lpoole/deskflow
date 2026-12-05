@@ -93,6 +93,6 @@ jobs:
       - name: Upload
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.PACKAGE_PREFIX }}-${{ matrix.target.name }}-${{ github.ref_name }}
+          name: ${{ env.PACKAGE_PREFIX }}-${{ matrix.target.name }}-${{ env.SHORT_SHA }}
           path: ${{ github.workspace }}/build/deskflow[-_]*.*
           retention-days: 14
