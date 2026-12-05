@@ -139,9 +139,11 @@ void OSXTrackpadZoomTests::touchFrameCountsTouchingFingers()
   QVERIFY(frame.has_value());
   QCOMPARE(frame->time, 12.5);
   QCOMPARE(frame->fingers, 3);
-  QCOMPARE(frame->x, 40.0);
+  // IOHIDEvent may store digitizer positions as 16.16 fixed point (macOS 15 does),
+  // so 0.2/0.4/0.6 come back only approximately: compare within a small tolerance
+  QVERIFY2(qAbs(frame->x - 40.0) < 0.01, qPrintable(QString::number(frame->x, 'g', 10)));
   // digitizer y grows downward; frames measure from the bottom edge
-  QCOMPARE(frame->y, 30.0);
+  QVERIFY2(qAbs(frame->y - 30.0) < 0.01, qPrintable(QString::number(frame->y, 'g', 10)));
 }
 
 void OSXTrackpadZoomTests::touchFrameIgnoresOtherEvents()
