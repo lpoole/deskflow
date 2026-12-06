@@ -9,14 +9,19 @@ set(OSX_BUNDLE ${BUILD_OSX_BUNDLE})
 set(OS_STRING "macos-${BUILD_ARCHITECTURE}")
 
 if (OSX_BUNDLE)
+  # Ad-hoc signatures carry no Team ID, so with the hardened runtime's library
+  # validation the app refuses to load its own bundled Qt frameworks ("different
+  # Team IDs"). Only enable the hardened runtime and timestamp for a real identity.
   set(_codesign_identity "-")
+  set(_deployqt_sign_args "")
   if (APPLE_CODESIGN_DEV)
     set(_codesign_identity "${APPLE_CODESIGN_DEV}")
+    set(_deployqt_sign_args "-hardened-runtime -timestamp")
   endif()
   install(CODE "execute_process(COMMAND
     ${DEPLOYQT}
     \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app\"
-    -hardened-runtime -timestamp \"-codesign=${_codesign_identity}\"
+    ${_deployqt_sign_args} \"-codesign=${_codesign_identity}\"
   )")
   set(CPACK_PACKAGE_ICON "${MY_DIR}/dmg-volume.icns")
   set(CPACK_DMG_BACKGROUND_IMAGE "${MY_DIR}/dmg-background.tiff")
