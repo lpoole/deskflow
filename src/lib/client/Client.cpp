@@ -706,6 +706,18 @@ void Client::handleHello()
     );
   }
 
+#if !defined(__APPLE__)
+  // Protocol 1.9 only adds macOS trackpad events (DTPE). A 1.9 server sends trackpad
+  // scrolls to 1.9 clients as DTPE alone, which only macOS clients can post, so other
+  // clients would lose trackpad scrolling. Stay on 1.8 so they get wheel events.
+  if (helloBackMinor > 8) {
+    helloBackMinor = 8;
+    LOG_DEBUG(
+        "non-macOS client: using protocol %d.%d (no trackpad events)", kProtocolMajorVersion, helloBackMinor
+    );
+  }
+#endif
+
   // no proxy speaks the negotiated version, so hang up as incompatible rather than
   // talk a version the client does not implement, the same rule the server applies
   // when it picks a client proxy
